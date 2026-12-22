@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, ExternalLink, Volume2 } from 'lucide-react';
 import { COURSE_META } from '../data/curriculum';
+import { TaxonomyCoord } from '../data/taxonomy';
 import { GenericTableBlock, JpSegment, LessonHandout } from '../types';
 import { speakJapanese } from '../utils/speech';
 import { RichText } from './RichText';
@@ -8,6 +9,8 @@ import { RichText } from './RichText';
 interface LessonDocumentProps {
   lesson: LessonHandout;
   showFurigana: boolean;
+  taxonomyCoord?: TaxonomyCoord | null;
+  onOpenTaxonomy?: (pillarId: string) => void;
   prevLesson?: { part: number; title: string };
   nextLesson?: { part: number; title: string };
   onSelectLesson: (part: number) => void;
@@ -142,6 +145,8 @@ const DataTable: React.FC<{ table: GenericTableBlock }> = ({ table }) => (
 export const LessonDocument: React.FC<LessonDocumentProps> = ({
   lesson,
   showFurigana,
+  taxonomyCoord,
+  onOpenTaxonomy,
   prevLesson,
   nextLesson,
   onSelectLesson,
@@ -150,6 +155,19 @@ export const LessonDocument: React.FC<LessonDocumentProps> = ({
     <article className="max-w-[780px] mx-auto px-5 sm:px-8 py-8 sm:py-12 space-y-11">
       {/* Lesson Opening Header & Brief Agenda */}
       <header className="space-y-4 pb-7 border-b border-[var(--border-color)]">
+        {taxonomyCoord && (
+          <button
+            type="button"
+            onClick={() => onOpenTaxonomy?.(taxonomyCoord.pillarId)}
+            title="在知识体系树中查看位置"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--accent-blue)] transition-colors cursor-pointer"
+          >
+            <span>{taxonomyCoord.pillarLabel}</span>
+            <span className="opacity-50">›</span>
+            <span>{taxonomyCoord.groupTitle}</span>
+          </button>
+        )}
+
         <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-mono text-sm font-bold text-[var(--accent-blue)]">
             P{String(lesson.part).padStart(2, '0')}

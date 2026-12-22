@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { List, Moon, Sun } from 'lucide-react';
 import { LESSONS_MAP } from './data/lessons';
+import { getTaxonomyCoord } from './data/taxonomy';
 import { LessonDocument } from './components/LessonDocument';
-import { CourseDrawer } from './components/CourseDrawer';
+import { CourseDrawer, CourseViewMode, DrawerTab } from './components/CourseDrawer';
 
 const PREFS_KEY = 'xiaohaozi_notes_prefs_v3';
 
@@ -33,10 +34,21 @@ function getInitialPart(): number {
 
 export function App() {
   const [currentPart, setCurrentPart] = useState<number>(getInitialPart);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerState, setDrawerState] = useState<{
+    open: boolean;
+    tab: DrawerTab;
+    courseMode: CourseViewMode;
+    focusPillarId: string | null;
+  }>({
+    open: false,
+    tab: 'outline',
+    courseMode: 'serial',
+    focusPillarId: null,
+  });
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
 
   const lesson = LESSONS_MAP[currentPart] || LESSONS_MAP[1];
+  const taxonomyCoord = getTaxonomyCoord(lesson.part);
   const prevLesson = LESSONS_MAP[currentPart - 1]
     ? { part: currentPart - 1, title: LESSONS_MAP[currentPart - 1].title }
     : undefined;
@@ -88,7 +100,14 @@ export function App() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() =>
+                setDrawerState({
+                  open: true,
+                  tab: 'outline',
+                  courseMode: 'serial',
+                  focusPillarId: null,
+                })
+              }
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-color)] bg-[var(--slide-bg)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-blue)] hover:text-[var(--accent-blue)] transition-colors cursor-pointer shrink-0"
             >
               <List className="w-3.5 h-3.5" />
@@ -130,19 +149,31 @@ export function App() {
         <LessonDocument
           lesson={lesson}
           showFurigana={prefs.showFurigana}
+          taxonomyCoord={taxonomyCoord}
+          onOpenTaxonomy={(pillarId) =>
+            setDrawerState({
+              open: true,
+              tab: 'course',
+              courseMode: 'taxonomy',
+              focusPillarId: pillarId,
+            })
+          }
           prevLesson={prevLesson}
           nextLesson={nextLesson}
           onSelectLesson={handleSelectLesson}
         />
       </main>
 
-      {/* Slide-out Outline & Course Drawer */}
+      {/* Slide-out Outline & Course Drawer (Serial 1-100 & Thematic Knowledge Tree) */}
       <CourseDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        open={drawerState.open}
+        onClose={() => setDrawerState((s) => ({ ...s, open: false }))}
         sections={lesson.sections}
         currentPart={currentPart}
         onSelectLesson={handleSelectLesson}
+        initialTab={drawerState.tab}
+        initialCourseMode={drawerState.courseMode}
+        focusPillarId={drawerState.focusPillarId}
       />
     </div>
   );
