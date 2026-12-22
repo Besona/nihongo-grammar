@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { AlertCircle, ExternalLink, Volume2 } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, ExternalLink, Volume2 } from 'lucide-react';
 import { COURSE_META } from '../data/curriculum';
-import { JpSegment, LessonHandout } from '../types';
+import { GenericTableBlock, JpSegment, LessonHandout } from '../types';
 import { speakJapanese } from '../utils/speech';
 import { RichText } from './RichText';
 
 interface LessonDocumentProps {
   lesson: LessonHandout;
   showFurigana: boolean;
+  prevLesson?: { part: number; title: string };
+  nextLesson?: { part: number; title: string };
+  onSelectLesson: (part: number) => void;
 }
 
 const JpText: React.FC<{ segments: JpSegment[]; showFurigana: boolean }> = ({
@@ -69,12 +72,85 @@ const SpeakIcon: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-export const LessonDocument: React.FC<LessonDocumentProps> = ({ lesson, showFurigana }) => {
+const DataTable: React.FC<{ table: GenericTableBlock }> = ({ table }) => (
+  <div className="space-y-1.5">
+    {table.heading && (
+      <div className="text-xs font-bold text-[var(--text-muted)]">{table.heading}</div>
+    )}
+    {table.lead && (
+      <p className="text-sm text-[var(--text-secondary)] leading-relaxed pb-1">
+        <RichText parts={table.lead} />
+      </p>
+    )}
+    <div className="overflow-x-auto rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)]">
+      <table className="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr className="bg-[var(--slide-subtle)] border-b border-[var(--border-color)]">
+            {table.headers.map((h, i) => (
+              <th key={i} className="px-3 py-2.5 font-bold whitespace-nowrap">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-color)]">
+          {table.rows.map((row, rIdx) => (
+            <tr key={rIdx} className={row.highlight ? 'bg-[var(--accent-blue-soft)]/50' : ''}>
+              {row.cells.map((cell, cIdx) => {
+                const accentCls =
+                  cell.accent === 'blue'
+                    ? 'text-[var(--accent-blue)]'
+                    : cell.accent === 'red'
+                      ? 'text-[var(--accent-red)]'
+                      : cell.accent === 'muted'
+                        ? 'text-[var(--text-muted)]'
+                        : 'text-[var(--text-secondary)]';
+
+                return (
+                  <td
+                    key={cIdx}
+                    className={`px-3 py-2.5 leading-relaxed ${cell.jp ? 'font-jp' : ''} ${
+                      cell.bold ? 'font-semibold text-[var(--text-primary)]' : ''
+                    } ${accentCls} ${cell.nowrap ? 'whitespace-nowrap' : ''}`}
+                  >
+                    {cell.speakText ? (
+                      <div className="flex items-center gap-1">
+                        <span>{cell.rich ? <RichText parts={cell.rich} /> : cell.text}</span>
+                        <SpeakIcon text={cell.speakText} />
+                      </div>
+                    ) : cell.rich ? (
+                      <RichText parts={cell.rich} />
+                    ) : (
+                      cell.text
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {table.note && (
+      <p className="text-xs text-[var(--text-muted)] pt-0.5 leading-relaxed">
+        <RichText parts={table.note} />
+      </p>
+    )}
+  </div>
+);
+
+export const LessonDocument: React.FC<LessonDocumentProps> = ({
+  lesson,
+  showFurigana,
+  prevLesson,
+  nextLesson,
+  onSelectLesson,
+}) => {
   return (
     <article className="max-w-[780px] mx-auto px-5 sm:px-8 py-8 sm:py-12 space-y-11">
       {/* Lesson Opening Header & Brief Agenda */}
       <header className="space-y-4 pb-7 border-b border-[var(--border-color)]">
-        <div className="flex items-baseline gap-2.5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
           <span className="font-mono text-sm font-bold text-[var(--accent-blue)]">
             P{String(lesson.part).padStart(2, '0')}
           </span>
@@ -88,7 +164,6 @@ export const LessonDocument: React.FC<LessonDocumentProps> = ({ lesson, showFuri
           <RichText parts={lesson.intro} />
         </p>
 
-        {/* Compact "What we cover" box */}
         <div className="rounded-xl bg-[var(--slide-subtle)] border border-[var(--border-color)] px-4 py-3.5 space-y-1.5">
           <div className="text-xs font-bold text-[var(--text-muted)] tracking-wide">本节内容一览</div>
           <ul className="space-y-1 text-xs sm:text-sm text-[var(--text-primary)]">
@@ -246,7 +321,7 @@ export const LessonDocument: React.FC<LessonDocumentProps> = ({ lesson, showFuri
               </div>
             )}
 
-            {/* Contrast Block (は vs が) */}
+            {/* Contrast Block */}
             {block.type === 'contrast' && (
               <div className="space-y-3.5">
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -298,132 +373,94 @@ export const LessonDocument: React.FC<LessonDocumentProps> = ({ lesson, showFuri
               </div>
             )}
 
-            {/* Comprehensive Lesson Summary Block */}
+            {/* Standalone Table Block */}
+            {block.type === 'table' && <DataTable table={block.table} />}
+
+            {/* Comprehensive Lesson Summary Block — Unified outside-heading + crisp card style */}
             {block.type === 'summary' && (
               <div className="space-y-5">
-                {/* 1. Copula 5-Tier Table */}
+                {block.tables.map((tbl, idx) => (
+                  <DataTable key={idx} table={tbl} />
+                ))}
+
+                {/* Rules block: heading OUTSIDE card, matching tables 一 / 二 identically */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-bold text-[var(--text-muted)]">
-                    一、断定助动词（五档文体）
+                    {block.rulesHeading}
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)]">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-[var(--slide-subtle)] border-b border-[var(--border-color)]">
-                          {block.copulaHeaders.map((h, i) => (
-                            <th key={i} className="px-3 py-2.5 font-bold whitespace-nowrap">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border-color)]">
-                        {block.copulaRows.map((row, idx) => (
-                          <tr
-                            key={idx}
-                            className={row.highlight ? 'bg-[var(--accent-blue-soft)]/50' : ''}
-                          >
-                            <td className="px-3 py-2.5 font-semibold text-[var(--accent-blue)] whitespace-nowrap">
-                              {row.style}
-                            </td>
-                            <td className="px-3 py-2.5 font-jp whitespace-nowrap">
-                              <div className="flex items-center gap-1">
-                                <span>{row.affirm}</span>
-                                <SpeakIcon text={row.affirm} />
-                              </div>
-                            </td>
-                            <td className="px-3 py-2.5 font-jp text-[var(--text-secondary)]">
-                              {row.neg}
-                            </td>
-                            <td className="px-3 py-2.5 font-jp text-[var(--text-secondary)] whitespace-nowrap">
-                              {row.question}
-                            </td>
-                            <td className="px-3 py-2.5 text-[var(--text-secondary)]">
-                              {row.usage}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)] p-4">
+                    <ul className="space-y-2 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed pl-0.5">
+                      {block.keyRules.map((rule, i) => (
+                        <li key={i} className="flex items-start gap-2.5">
+                          <span className="font-mono text-[11px] font-bold text-[var(--accent-blue)] mt-0.5 shrink-0">
+                            {i + 1}.
+                          </span>
+                          <span>
+                            <RichText parts={rule} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
 
-                {/* 2. Particle Distinction Table */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold text-[var(--text-muted)]">
-                    二、本节助词分工（は / が / も / か / よ・ね）
+                {block.takeaway && (
+                  <div className="text-xs text-[var(--text-muted)]">
+                    <RichText parts={block.takeaway} />
                   </div>
-                  <div className="overflow-x-auto sm:overflow-visible rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)]">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-[var(--slide-subtle)] border-b border-[var(--border-color)]">
-                          {block.particleHeaders.map((h, i) => (
-                            <th key={i} className="px-3 py-2.5 font-bold whitespace-nowrap">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border-color)]">
-                        {block.particleRows.map((row, idx) => (
-                          <tr key={idx}>
-                            <td className="px-3 py-2.5 font-jp font-bold text-[var(--accent-blue)] whitespace-nowrap">
-                              {row.particle}
-                            </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap">
-                              <RichText parts={row.kind} />
-                            </td>
-                            <td className="px-3 py-2.5 font-medium text-[var(--text-primary)] whitespace-nowrap">
-                              {row.role}
-                            </td>
-                            <td className="px-3 py-2.5 text-[var(--text-secondary)] leading-relaxed">
-                              <RichText parts={row.tip} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* 3. Key Rules & Traps */}
-                <div className="rounded-xl bg-[var(--slide-subtle)] border border-[var(--border-color)] p-4 space-y-2">
-                  <div className="text-xs font-bold text-[var(--text-muted)]">三、必记规则与三大避坑</div>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed pl-1">
-                    {block.keyRules.map((rule, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="font-mono text-[11px] font-bold text-[var(--accent-blue)] mt-0.5">
-                          {i + 1}.
-                        </span>
-                        <span>
-                          <RichText parts={rule} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="text-xs text-[var(--text-muted)]">
-                  <RichText parts={block.takeaway} />
-                </div>
+                )}
               </div>
             )}
           </section>
         );
       })}
 
-      {/* Minimal Footer */}
-      <footer className="pt-8 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-        <span>下一课：{lesson.nextPreview}</span>
-        <a
-          href={`${COURSE_META.bilibiliUrl}?p=${lesson.part}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 hover:text-[var(--accent-blue)] transition-colors"
-        >
-          B 站原视频（日语翻译小昊子 · P{lesson.part}）
-          <ExternalLink className="w-3 h-3" />
-        </a>
+      {/* Clean Footer with Prev/Next Lesson Links & Bilibili Source */}
+      <footer className="pt-8 border-t border-[var(--border-color)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {prevLesson ? (
+            <button
+              type="button"
+              onClick={() => onSelectLesson(prevLesson.part)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)] text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-blue)] hover:text-[var(--accent-blue)] transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>
+                上一课：P{String(prevLesson.part).padStart(2, '0')} {prevLesson.title}
+              </span>
+            </button>
+          ) : (
+            <span />
+          )}
+
+          {nextLesson ? (
+            <button
+              type="button"
+              onClick={() => onSelectLesson(nextLesson.part)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--slide-bg)] text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-blue)] hover:text-[var(--accent-blue)] transition-colors cursor-pointer"
+            >
+              <span>
+                下一课：P{String(nextLesson.part).padStart(2, '0')} {nextLesson.title}
+              </span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">下节预告：{lesson.nextPreview}</span>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span>日语学习 0-N1语法全掌握 1.0 · 个人学习笔记</span>
+          <a
+            href={`${COURSE_META.bilibiliUrl}?p=${lesson.part}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 hover:text-[var(--accent-blue)] transition-colors"
+          >
+            B 站原视频（日语翻译小昊子 · P{lesson.part}）
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
       </footer>
     </article>
   );

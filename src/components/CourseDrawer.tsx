@@ -7,9 +7,17 @@ interface CourseDrawerProps {
   open: boolean;
   onClose: () => void;
   sections: LessonSection[];
+  currentPart: number;
+  onSelectLesson: (part: number) => void;
 }
 
-export const CourseDrawer: React.FC<CourseDrawerProps> = ({ open, onClose, sections }) => {
+export const CourseDrawer: React.FC<CourseDrawerProps> = ({
+  open,
+  onClose,
+  sections,
+  currentPart,
+  onSelectLesson,
+}) => {
   const [tab, setTab] = useState<'outline' | 'course'>('outline');
 
   if (!open) return null;
@@ -76,24 +84,51 @@ export const CourseDrawer: React.FC<CourseDrawerProps> = ({ open, onClose, secti
                   <span className="truncate">{s.title}</span>
                 </button>
               ))
-            : CURRICULUM_LIST.map((ep) => (
-                <div
-                  key={ep.part}
-                  className={`px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 ${
-                    ep.ready
-                      ? 'bg-[var(--accent-blue-soft)] text-[var(--accent-blue)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--slide-subtle)]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-[11px] opacity-75 shrink-0">
-                      P{String(ep.part).padStart(2, '0')}
-                    </span>
-                    <span className="truncate">{ep.title}</span>
-                  </div>
-                  {ep.ready ? (
-                    <span className="text-[10px] shrink-0">当前</span>
-                  ) : (
+            : CURRICULUM_LIST.map((ep) => {
+                const isCurrent = ep.part === currentPart;
+                if (ep.ready) {
+                  return (
+                    <button
+                      key={ep.part}
+                      type="button"
+                      onClick={() => {
+                        onSelectLesson(ep.part);
+                        onClose();
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        isCurrent
+                          ? 'bg-[var(--accent-blue-soft)] text-[var(--accent-blue)] font-semibold border border-[var(--accent-blue-border)]'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--slide-subtle)] font-medium'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-[11px] opacity-75 shrink-0">
+                          P{String(ep.part).padStart(2, '0')}
+                        </span>
+                        <span className="truncate">{ep.title}</span>
+                      </div>
+                      <span
+                        className={`text-[10px] shrink-0 ${
+                          isCurrent ? 'text-[var(--accent-blue)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {isCurrent ? '正在看' : '已整理'}
+                      </span>
+                    </button>
+                  );
+                }
+
+                return (
+                  <div
+                    key={ep.part}
+                    className="px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 text-[var(--text-muted)] hover:bg-[var(--slide-subtle)]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[11px] opacity-70 shrink-0">
+                        P{String(ep.part).padStart(2, '0')}
+                      </span>
+                      <span className="truncate">{ep.title}</span>
+                    </div>
                     <a
                       href={`${COURSE_META.bilibiliUrl}?p=${ep.part}`}
                       target="_blank"
@@ -103,9 +138,9 @@ export const CourseDrawer: React.FC<CourseDrawerProps> = ({ open, onClose, secti
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                  )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
         </div>
       </aside>
     </div>

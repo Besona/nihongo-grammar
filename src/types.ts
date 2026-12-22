@@ -4,8 +4,12 @@ export interface JpSegment {
   accent?: 'blue' | 'red' | 'muted';
 }
 
-// Inline prose can include plain strings or interactive glossary terms: { term: '格助词' }
-export type RichTextPart = string | { term: string } | { strong: string } | { red: string } | { blue: string };
+export type RichTextPart =
+  | string
+  | { term: string }
+  | { strong: string }
+  | { red: string }
+  | { blue: string };
 
 export interface ExampleItem {
   jp: JpSegment[];
@@ -34,6 +38,27 @@ export interface ContrastCol {
   note: RichTextPart[];
 }
 
+export interface GenericTableCell {
+  text?: string;
+  rich?: RichTextPart[];
+  jp?: boolean;
+  bold?: boolean;
+  accent?: 'blue' | 'red' | 'muted';
+  speakText?: string;
+  nowrap?: boolean;
+}
+
+export interface GenericTableBlock {
+  heading?: string;
+  lead?: RichTextPart[];
+  headers: string[];
+  rows: {
+    cells: GenericTableCell[];
+    highlight?: boolean;
+  }[];
+  note?: RichTextPart[];
+}
+
 export type SectionBlock =
   | {
       type: 'formula';
@@ -54,25 +79,15 @@ export type SectionBlock =
       rule: RichTextPart[];
     }
   | {
+      type: 'table';
+      table: GenericTableBlock;
+    }
+  | {
       type: 'summary';
-      copulaHeaders: [string, string, string, string, string];
-      copulaRows: {
-        style: string;
-        affirm: string;
-        neg: string;
-        question: string;
-        usage: string;
-        highlight?: boolean;
-      }[];
-      particleHeaders: [string, string, string, string];
-      particleRows: {
-        particle: string;
-        kind: RichTextPart[];
-        role: string;
-        tip: RichTextPart[];
-      }[];
+      tables: GenericTableBlock[];
+      rulesHeading: string;
       keyRules: RichTextPart[][];
-      takeaway: RichTextPart[];
+      takeaway?: RichTextPart[];
     };
 
 export interface LessonSection {

@@ -427,78 +427,107 @@ export const LESSON_01_HANDOUT: LessonHandout = {
       title: '本节整理',
       block: {
         type: 'summary',
-        copulaHeaders: ['语气档位', '肯定（是）', '否定（不是）', '疑问（是吗）', '适用场合'],
-        copulaRows: [
+        tables: [
           {
-            style: '简体（だ）',
-            affirm: '学生だ(よ)',
-            neg: 'ではない / じゃない',
-            question: '学生(か)？ ※省だ',
-            usage: '朋友聊天、随笔',
+            heading: '一、断定助动词（五档文体）',
+            headers: ['语气档位', '肯定（是）', '否定（不是）', '疑问（是吗）', '适用场合'],
+            rows: [
+              {
+                cells: [
+                  { text: '简体（だ）', accent: 'blue', bold: true, nowrap: true },
+                  { text: '学生だ(よ)', jp: true, speakText: '学生だよ。', nowrap: true },
+                  { text: 'ではない / じゃない', jp: true },
+                  { text: '学生(か)？ ※省だ', jp: true, nowrap: true },
+                  { text: '朋友聊天、随笔' },
+                ],
+              },
+              {
+                highlight: true,
+                cells: [
+                  { text: '敬体（です）', accent: 'blue', bold: true, nowrap: true },
+                  { text: '学生です', jp: true, speakText: '学生です。', nowrap: true },
+                  { text: 'ではありません / じゃありません', jp: true },
+                  { text: '学生ですか？', jp: true, nowrap: true },
+                  { text: '职场、初识（万能）' },
+                ],
+              },
+              {
+                cells: [
+                  { text: '正式（である）', accent: 'blue', bold: true, nowrap: true },
+                  { text: '学生である', jp: true, speakText: '学生である。', nowrap: true },
+                  { text: '退回 ではない', jp: true },
+                  { text: '—', nowrap: true },
+                  { text: '论文、新闻、百科' },
+                ],
+              },
+              {
+                cells: [
+                  { text: '演讲（であります）', accent: 'blue', bold: true, nowrap: true },
+                  { text: '学生であります', jp: true, speakText: '学生であります。', nowrap: true },
+                  { text: '退回 ではありません', jp: true },
+                  { text: '—', nowrap: true },
+                  { text: '大会演讲、宣誓' },
+                ],
+              },
+              {
+                cells: [
+                  { text: '极敬（でございます）', accent: 'blue', bold: true, nowrap: true },
+                  { text: '学生でございます', jp: true, speakText: '学生でございます。', nowrap: true },
+                  { text: '（本课不纠结）' },
+                  { text: '—', nowrap: true },
+                  { text: '酒店前台、广播、商务' },
+                ],
+              },
+            ],
           },
           {
-            style: '敬体（です）',
-            affirm: '学生です',
-            neg: 'ではありません / じゃありません',
-            question: '学生ですか？',
-            usage: '职场、初识（万能）',
-            highlight: true,
-          },
-          {
-            style: '正式（である）',
-            affirm: '学生である',
-            neg: '退回 ではない',
-            question: '—',
-            usage: '论文、新闻、百科',
-          },
-          {
-            style: '演讲（であります）',
-            affirm: '学生であります',
-            neg: '退回 ではありません',
-            question: '—',
-            usage: '大会演讲、宣誓',
-          },
-          {
-            style: '极敬（でございます）',
-            affirm: '学生でございます',
-            neg: '（本课不纠结）',
-            question: '—',
-            usage: '酒店前台、广播、商务',
+            heading: '二、本节助词分工（は / が / も / か / よ・ね）',
+            headers: ['助词', '词性', '核心作用', '一句话口诀 / 避坑'],
+            rows: [
+              {
+                cells: [
+                  { text: 'は (wa)', jp: true, accent: 'blue', bold: true, nowrap: true },
+                  { rich: [{ term: '副助词' }], nowrap: true },
+                  { text: '提示主题（焦点在后）', bold: true, nowrap: true },
+                  { rich: ['不是“是”！用来回答“A 是干嘛的？”（如 ', { blue: '私は学生だ' }, '）。'] },
+                ],
+              },
+              {
+                cells: [
+                  { text: 'が (ga)', jp: true, accent: 'blue', bold: true, nowrap: true },
+                  { rich: [{ term: '格助词' }], nowrap: true },
+                  { text: '提示主语（焦点在前）', bold: true, nowrap: true },
+                  { rich: ['排他指认，用来回答“谁才是 B？”（如 ', { red: '私が学生だ' }, '）。'] },
+                ],
+              },
+              {
+                cells: [
+                  { text: 'も (mo)', jp: true, accent: 'blue', bold: true, nowrap: true },
+                  { rich: [{ term: '副助词' }], nowrap: true },
+                  { text: '同类“也”', bold: true, nowrap: true },
+                  { rich: ['霸道替补：直接顶替「は / が」，禁说 ', { red: '× 彼はも / × 彼がも' }, '。'] },
+                ],
+              },
+              {
+                cells: [
+                  { text: 'か (ka)', jp: true, accent: 'blue', bold: true, nowrap: true },
+                  { rich: [{ term: '终助词' }], nowrap: true },
+                  { text: '句尾表疑问', bold: true, nowrap: true },
+                  { rich: ['敬体「〜ですか？」；简体必须踢掉「だ」（禁说 ', { red: '× 学生だか？' }, '）。'] },
+                ],
+              },
+              {
+                cells: [
+                  { text: 'よ / ね', jp: true, accent: 'blue', bold: true, nowrap: true },
+                  { rich: [{ term: '终助词' }], nowrap: true },
+                  { text: '缓和 / 提醒 / 认同', bold: true, nowrap: true },
+                  { text: '跟在「〜だ」后让语气变自然（如「学生だよ / 学生だね」）。' },
+                ],
+              },
+            ],
           },
         ],
-        particleHeaders: ['助词', '词性', '核心作用', '一句话口诀 / 避坑'],
-        particleRows: [
-          {
-            particle: 'は (wa)',
-            kind: [{ term: '副助词' }],
-            role: '提示主题（焦点在后）',
-            tip: ['不是“是”！用来回答“A 是干嘛的？”（如 ', { blue: '私は学生だ' }, '）。'],
-          },
-          {
-            particle: 'が (ga)',
-            kind: [{ term: '格助词' }],
-            role: '提示主语（焦点在前）',
-            tip: ['排他指认，用来回答“谁才是 B？”（如 ', { red: '私が学生だ' }, '）。'],
-          },
-          {
-            particle: 'も (mo)',
-            kind: [{ term: '副助词' }],
-            role: '同类“也”',
-            tip: ['霸道替补：直接顶替「は / が」，禁说 ', { red: '× 彼はも / × 彼がも' }, '。'],
-          },
-          {
-            particle: 'か (ka)',
-            kind: [{ term: '终助词' }],
-            role: '句尾表疑问',
-            tip: ['敬体「〜ですか？」；简体必须踢掉「だ」（禁说 ', { red: '× 学生だか？' }, '）。'],
-          },
-          {
-            particle: 'よ / ね',
-            kind: [{ term: '终助词' }],
-            role: '缓和 / 提醒 / 认同',
-            tip: ['跟在「〜だ」后让语气变自然（如「学生だよ / 学生だね」）。'],
-          },
-        ],
+        rulesHeading: '三、必记规则与三大避坑',
         keyRules: [
           [
             { strong: '底层骨架：' },
@@ -540,7 +569,7 @@ export const LESSON_01_HANDOUT: LessonHandout = {
         ],
         takeaway: [
           '小剧透：过去时（だった / でした）将在 ',
-          { strong: 'P10《时、体》' },
+          { strong: 'P04（形容动词）与 P10《时、体》' },
           ' 系统展开。',
         ],
       },

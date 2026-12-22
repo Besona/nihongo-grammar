@@ -72,11 +72,11 @@ export const CURRICULUM_STAGES: CurriculumStage[] = [
 // Authentic 100-part index fetched from Bilibili BV1hK4y1S7hz (日语翻译小昊子)
 export const CURRICULUM_LIST: CurriculumEntry[] = [
   { part: 1, title: '名词谓语句', durationSec: 477, stageId: 'stage-1', ready: true },
-  { part: 2, title: '指示代词', durationSec: 373, stageId: 'stage-1', ready: false },
-  { part: 3, title: '人称代词', durationSec: 451, stageId: 'stage-1', ready: false },
-  { part: 4, title: '形容词、形容动词', durationSec: 763, stageId: 'stage-1', ready: false },
-  { part: 5, title: '动词的构成与分类', durationSec: 811, stageId: 'stage-1', ready: false },
-  { part: 6, title: '格助词（1）', durationSec: 917, stageId: 'stage-1', ready: false },
+  { part: 2, title: '指示代词', durationSec: 373, stageId: 'stage-1', ready: true },
+  { part: 3, title: '人称代词', durationSec: 451, stageId: 'stage-1', ready: true },
+  { part: 4, title: '形容词、形容动词', durationSec: 763, stageId: 'stage-1', ready: true },
+  { part: 5, title: '动词的构成与分类', durationSec: 811, stageId: 'stage-1', ready: true },
+  { part: 6, title: '格助词（1）', durationSec: 917, stageId: 'stage-1', ready: true },
   { part: 7, title: '格助词（2）', durationSec: 431, stageId: 'stage-1', ready: false },
   { part: 8, title: '动词未然形及其用法', durationSec: 512, stageId: 'stage-1', ready: false },
   { part: 9, title: '动词连用形及其用法', durationSec: 393, stageId: 'stage-1', ready: false },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { List, Moon, Sun } from 'lucide-react';
-import { LESSON_01_HANDOUT } from './data/lessons/lesson01';
+import { LESSONS_MAP } from './data/lessons';
 import { LessonDocument } from './components/LessonDocument';
 import { CourseDrawer } from './components/CourseDrawer';
 
@@ -21,10 +21,28 @@ function loadPrefs(): Prefs {
   return { darkMode: false, showFurigana: true };
 }
 
+function getInitialPart(): number {
+  if (typeof window === 'undefined') return 1;
+  const match = window.location.hash.match(/^#p(\d+)$/i);
+  if (match) {
+    const num = Number(match[1]);
+    if (LESSONS_MAP[num]) return num;
+  }
+  return 1;
+}
+
 export function App() {
-  const lesson = LESSON_01_HANDOUT;
+  const [currentPart, setCurrentPart] = useState<number>(getInitialPart);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+
+  const lesson = LESSONS_MAP[currentPart] || LESSONS_MAP[1];
+  const prevLesson = LESSONS_MAP[currentPart - 1]
+    ? { part: currentPart - 1, title: LESSONS_MAP[currentPart - 1].title }
+    : undefined;
+  const nextLesson = LESSONS_MAP[currentPart + 1]
+    ? { part: currentPart + 1, title: LESSONS_MAP[currentPart + 1].title }
+    : undefined;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', prefs.darkMode);
@@ -34,6 +52,33 @@ export function App() {
       // ignore
     }
   }, [prefs]);
+
+  useEffect(() => {
+    const pad = String(lesson.part).padStart(2, '0');
+    document.title = `P${pad} ${lesson.title} · 小昊子 0-N1 日语语法讲义`;
+    const targetHash = `#p${pad}`;
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash);
+    }
+  }, [lesson]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const match = window.location.hash.match(/^#p(\d+)$/i);
+      if (match) {
+        const num = Number(match[1]);
+        if (LESSONS_MAP[num]) setCurrentPart(num);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleSelectLesson = (part: number) => {
+    if (!LESSONS_MAP[part]) return;
+    setCurrentPart(part);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -82,7 +127,13 @@ export function App() {
 
       {/* Single-Page Notion / Typora Reading Flow */}
       <main className="flex-1">
-        <LessonDocument lesson={lesson} showFurigana={prefs.showFurigana} />
+        <LessonDocument
+          lesson={lesson}
+          showFurigana={prefs.showFurigana}
+          prevLesson={prevLesson}
+          nextLesson={nextLesson}
+          onSelectLesson={handleSelectLesson}
+        />
       </main>
 
       {/* Slide-out Outline & Course Drawer */}
@@ -90,6 +141,8 @@ export function App() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         sections={lesson.sections}
+        currentPart={currentPart}
+        onSelectLesson={handleSelectLesson}
       />
     </div>
   );
