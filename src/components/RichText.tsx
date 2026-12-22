@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HelpCircle, X } from 'lucide-react';
 import { GRAMMAR_GLOSSARY } from '../data/glossary';
 import { RichTextPart } from '../types';
@@ -7,40 +8,60 @@ const TermChip: React.FC<{ termKey: string }> = ({ termKey }) => {
   const def = GRAMMAR_GLOSSARY[termKey];
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [pos, setPos] = useState<{ placeBelow: boolean; shiftX: number }>({
-    placeBelow: false,
-    shiftX: 0,
+  const [coords, setCoords] = useState<{ top: number; left: number; ready: boolean }>({
+    top: 0,
+    left: 0,
+    ready: false,
   });
 
-  const wrapRef = useRef<HTMLSpanElement>(null);
-  const popRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
 
-  useLayoutEffect(() => {
-    if (!open || !wrapRef.current || !popRef.current) return;
-    const triggerRect = wrapRef.current.getBoundingClientRect();
-    const popRect = popRef.current.getBoundingClientRect();
+  const updatePosition = () => {
+    if (!triggerRef.current || !popRef.current) return;
+    const tRect = triggerRef.current.getBoundingClientRect();
+    const pRect = popRef.current.getBoundingClientRect();
     const margin = 12;
 
-    // Flip below if not enough room above sticky header
-    const placeBelow = triggerRect.top - popRect.height - 12 < 60;
-
-    // Compute horizontal clamp inside viewport
-    const idealLeft = triggerRect.left + triggerRect.width / 2 - popRect.width / 2;
-    let shiftX = 0;
-    if (idealLeft < margin) {
-      shiftX = margin - idealLeft;
-    } else if (idealLeft + popRect.width > window.innerWidth - margin) {
-      shiftX = window.innerWidth - margin - (idealLeft + popRect.width);
+    // Prefer above trigger; flip below if near sticky top bar
+    let top = tRect.top - pRect.height - 10;
+    if (top < 62) {
+      top = tRect.bottom + 10;
+    }
+    // Clamp vertically inside viewport
+    if (top + pRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, window.innerHeight - pRect.height - margin);
     }
 
-    setPos({ placeBelow, shiftX });
+    // Center horizontally on trigger and clamp inside viewport
+    let left = tRect.left + tRect.width / 2 - pRect.width / 2;
+    if (left < margin) left = margin;
+    if (left + pRect.width > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - pRect.width - margin);
+    }
+
+    setCoords({ top, left, ready: true });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setCoords((c) => (c.ready ? { ...c, ready: false } : c));
+      return;
+    }
+    updatePosition();
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        popRef.current &&
+        !popRef.current.contains(target)
+      ) {
         setOpen(false);
         setPinned(false);
       }
@@ -51,11 +72,17 @@ const TermChip: React.FC<{ termKey: string }> = ({ termKey }) => {
         setPinned(false);
       }
     };
+    const onViewportChange = () => updatePosition();
+
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onViewportChange, true);
+    window.addEventListener('resize', onViewportChange);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onViewportChange, true);
+      window.removeEventListener('resize', onViewportChange);
     };
   }, [open]);
 
@@ -71,21 +98,19 @@ const TermChip: React.FC<{ termKey: string }> = ({ termKey }) => {
   const scheduleClose = () => {
     if (pinned) return;
     cancelClose();
-    closeTimerRef.current = window.setTimeout(() => setOpen(false), 140);
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 150);
   };
 
   return (
-    <span
-      ref={wrapRef}
-      className="relative inline-block"
-      onMouseEnter={() => {
-        cancelClose();
-        setOpen(true);
-      }}
-      onMouseLeave={scheduleClose}
-    >
+    <>
       <button
+        ref={triggerRef}
         type="button"
+        onMouseEnter={() => {
+          cancelClose();
+          setOpen(true);
+        }}
+        onMouseLeave={scheduleClose}
         onClick={(e) => {
           e.stopPropagation();
           if (pinned) {
@@ -101,64 +126,68 @@ const TermChip: React.FC<{ termKey: string }> = ({ termKey }) => {
         {def.term}
       </button>
 
-      {open && (
-        <span
-          ref={popRef}
-          role="dialog"
-          aria-label={`术语解释：${def.term}`}
-          onMouseEnter={cancelClose}
-          onMouseLeave={scheduleClose}
-          style={{
-            transform: `translateX(calc(-50% + ${pos.shiftX}px))`,
-          }}
-          className={`term-popover absolute left-1/2 z-50 w-[300px] sm:w-[330px] max-w-[90vw] rounded-xl p-4 text-left block ${
-            pos.placeBelow ? 'top-full mt-2' : 'bottom-full mb-2'
-          }`}
-        >
-          <span className="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-color)]">
-            <span className="flex items-baseline gap-2">
-              <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--accent-blue)]">
-                <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                {def.term}
-              </span>
-              <span className="text-[11px] font-jp text-[var(--text-muted)]">{def.jp}</span>
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPinned(false);
-                setOpen(false);
-              }}
-              aria-label="关闭"
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-0.5"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </span>
-
-          <span className="block space-y-2 text-xs leading-relaxed">
-            <span className="block text-[var(--text-primary)] font-medium">{def.oneLiner}</span>
-            <span className="block text-[var(--text-secondary)] bg-[var(--slide-subtle)] rounded-lg px-2.5 py-2">
-              💡 {def.metaphor}
-            </span>
-            <span className="flex flex-wrap gap-1.5 pt-0.5">
-              {def.examples.map((ex, idx) => (
-                <span
-                  key={idx}
-                  className="font-jp text-[11px] px-2 py-0.5 rounded bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]"
-                >
-                  {ex}
+      {open &&
+        createPortal(
+          <div
+            ref={popRef}
+            role="dialog"
+            aria-label={`术语解释：${def.term}`}
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleClose}
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              left: coords.left,
+              zIndex: 9999,
+              opacity: coords.ready ? 1 : 0,
+            }}
+            className="term-popover w-[300px] sm:w-[330px] max-w-[90vw] rounded-xl p-4 text-left whitespace-normal font-normal transition-opacity duration-100"
+          >
+            <div className="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-color)]">
+              <div className="flex items-baseline gap-2">
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--accent-blue)]">
+                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                  {def.term}
                 </span>
-              ))}
-            </span>
-            <span className="block text-[10px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-color)]">
-              课程详讲：{def.courseRef}
-            </span>
-          </span>
-        </span>
-      )}
-    </span>
+                <span className="text-[11px] font-jp text-[var(--text-muted)]">{def.jp}</span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPinned(false);
+                  setOpen(false);
+                }}
+                aria-label="关闭"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-0.5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs leading-relaxed">
+              <div className="text-[var(--text-primary)] font-medium">{def.oneLiner}</div>
+              <div className="text-[var(--text-secondary)] bg-[var(--slide-subtle)] rounded-lg px-2.5 py-2">
+                💡 {def.metaphor}
+              </div>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {def.examples.map((ex, idx) => (
+                  <span
+                    key={idx}
+                    className="font-jp text-[11px] px-2 py-0.5 rounded bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]"
+                  >
+                    {ex}
+                  </span>
+                ))}
+              </div>
+              <div className="text-[10px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-color)]">
+                课程详讲：{def.courseRef}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 };
 
