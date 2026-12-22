@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { List, Moon, Sun } from 'lucide-react';
-import { LESSONS_MAP } from './data/lessons';
+import { LESSON_01_HANDOUT } from './data/lessons/lesson01';
+import { getCachedLesson, getLessonMeta, isLessonReady, loadLesson } from './data/lessons';
 import { getTaxonomyCoord } from './data/taxonomy';
+import { LessonHandout } from './types';
 import { LessonDocument } from './components/LessonDocument';
 import { CourseDrawer, CourseViewMode, DrawerTab } from './components/CourseDrawer';
 
@@ -27,13 +29,16 @@ function getInitialPart(): number {
   const match = window.location.hash.match(/^#p(\d+)$/i);
   if (match) {
     const num = Number(match[1]);
-    if (LESSONS_MAP[num]) return num;
+    if (isLessonReady(num)) return num;
   }
   return 1;
 }
 
 export function App() {
   const [currentPart, setCurrentPart] = useState<number>(getInitialPart);
+  const [lesson, setLesson] = useState<LessonHandout>(
+    () => getCachedLesson(getInitialPart()) || LESSON_01_HANDOUT
+  );
   const [drawerState, setDrawerState] = useState<{
     open: boolean;
     tab: DrawerTab;
@@ -47,14 +52,24 @@ export function App() {
   });
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
 
-  const lesson = LESSONS_MAP[currentPart] || LESSONS_MAP[1];
   const taxonomyCoord = getTaxonomyCoord(lesson.part);
-  const prevLesson = LESSONS_MAP[currentPart - 1]
-    ? { part: currentPart - 1, title: LESSONS_MAP[currentPart - 1].title }
-    : undefined;
-  const nextLesson = LESSONS_MAP[currentPart + 1]
-    ? { part: currentPart + 1, title: LESSONS_MAP[currentPart + 1].title }
-    : undefined;
+  const prevLesson = getLessonMeta(currentPart - 1);
+  const nextLesson = getLessonMeta(currentPart + 1);
+
+  useEffect(() => {
+    let cancelled = false;
+    const cached = getCachedLesson(currentPart);
+    if (cached) {
+      setLesson(cached);
+    } else {
+      loadLesson(currentPart).then((loaded) => {
+        if (!cancelled) setLesson(loaded);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPart]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', prefs.darkMode);
@@ -79,7 +94,7 @@ export function App() {
       const match = window.location.hash.match(/^#p(\d+)$/i);
       if (match) {
         const num = Number(match[1]);
-        if (LESSONS_MAP[num]) setCurrentPart(num);
+        if (isLessonReady(num)) setCurrentPart(num);
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -87,7 +102,7 @@ export function App() {
   }, []);
 
   const handleSelectLesson = (part: number) => {
-    if (!LESSONS_MAP[part]) return;
+    if (!isLessonReady(part)) return;
     setCurrentPart(part);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
